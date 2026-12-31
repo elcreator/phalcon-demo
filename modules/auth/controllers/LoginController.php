@@ -20,7 +20,7 @@ class LoginController extends BaseAuthController
         ]);
         if (!$user || !$this->security->checkHash($password, $user->password))
         {
-            $this->log->notice('Unsuccessful login ' . $login . ':' . $password);
+            $this->log->notice('Unsuccessful login ' . $login);
             $this->view->pick($this->_localizePath('content/auth'));
             $this->flash->error(__('Wrong password!'));
             return;

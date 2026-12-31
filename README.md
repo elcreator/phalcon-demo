@@ -46,3 +46,7 @@ It's seeded with the next user records:
 admin@project.local / Password
 
 tester1@project.local / tester1
+
+## Logs
+
+Earlier versions wrote the typed password to the log after a failed login. If you ran one, delete the old log files in `logs/`.

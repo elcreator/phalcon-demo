@@ -5,6 +5,9 @@
 
 require '../includes/Constants.php';
 
+// The log gets stack traces: keep call arguments, such as passwords, out of them.
+ini_set('zend.exception_ignore_args', '1');
+
 $startTime = microtime(true);
 require_once COMPOSER_PATH;
 
