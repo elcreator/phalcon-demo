@@ -22,7 +22,6 @@
     "uk"
   ],
   "url": "https:\/\/project.local",
-  "admin_email": "admin@project.local",
   "crypt": {
     "key": "very-secure-project-key"
   }

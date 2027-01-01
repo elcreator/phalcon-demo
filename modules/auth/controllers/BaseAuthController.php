@@ -27,6 +27,7 @@ abstract class BaseAuthController extends \BaseController
     protected function _setDefaultRightsOnRegister(Models\User $user) {
         $user->isTest = false;
         $user->isBanned = false;
+        $user->isAdmin = false;
     }
 
     /**
@@ -38,12 +39,12 @@ abstract class BaseAuthController extends \BaseController
         if (!$this->session->exists()) {
             $this->session->start();
         }
+        // A session id known before the login must not become an authenticated one.
+        $this->session->regenerateId(true);
         $this->session->set(Models\User::SESSION_ROLES, serialize($roles));
         $this->session->set(Models\EmailUser::SESSION_ID, $user->id);
-        if ($user->email === $this->config->get('admin_email'))
+        if (in_array(Models\User::ROLE_ADMIN, $roles, true))
         {
-            $roles[] = Models\EmailUser::ROLE_ADMIN;
-            $this->session->set(Models\EmailUser::SESSION_ROLES, serialize($roles));
             $this->response->redirect('/admin');
         }
         else

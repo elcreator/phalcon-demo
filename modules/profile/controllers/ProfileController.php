@@ -75,6 +75,10 @@ class ProfileController extends \BaseController
         {
             $this->_errors[] = __('E-mail is the same as previous one.');
         }
+        elseif (!empty($email) && EmailUser::findFirst(['email = ?0 AND id <> ?1', 'bind' => [$email, $userId]]))
+        {
+            $this->_errors[] = __('User with provided email already exists!');
+        }
         if (count($this->_errors))
         {
             $this->_processErrors(self::URL_PROFILE);
@@ -82,7 +86,22 @@ class ProfileController extends \BaseController
         }
 
         $user->email = $email;
-        $user->save();
+        try
+        {
+            $saved = $user->save();
+        }
+        catch (\PDOException $e)
+        {
+            // Somebody else took the address after the check above.
+            if (!EmailUser::isEmailTakenError($e)) throw $e;
+            $this->_errors[] = __('User with provided email already exists!');
+            $this->_processErrors(self::URL_PROFILE);
+            return;
+        }
+        if (!$saved)
+        {
+            throw new \Exception('Cannot save the e-mail: ' . implode(' ', $user->getMessages()));
+        }
 
         $this->flashSession->success(__('E-mail was successfully changed.'));
         $this->mailer->send(
@@ -102,9 +121,10 @@ class ProfileController extends \BaseController
         {
             $this->_errors[] = __('Password and password confirmation does not match.');
         }
-        if (mb_strlen($password) < 6)
+        $passwordError = EmailUser::passwordError($this->request->getPost('new-password'));
+        if ($passwordError)
         {
-            $this->_errors[] = sprintf(__('Password containing %s symbols is easy to hack. Should be at least 6.'), mb_strlen($password));
+            $this->_errors[] = $passwordError;
         }
         if (count($this->_errors))
         {
