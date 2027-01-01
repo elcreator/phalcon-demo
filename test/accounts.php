@@ -1,8 +1,8 @@
 <?php
 /**
  * Tries the account rules through the real controllers, models and sessions; only the page output is replaced.
- * It needs the Phalcon and pdo_mysql extensions and a MySQL server where it may create and drop the database
- * phalcon_demo_check. No other database is touched. The PHP image comes without pdo_mysql, so it is added first.
+ * It needs the Phalcon and pdo_mysql extensions and a MySQL server where it may create a database of its own,
+ * phalcon_demo_check_<random>, and drop it again. No other database is touched. The PHP image comes without pdo_mysql, so it is added first.
  *
  *   docker run -d --rm --name accounts-db -e MYSQL_ROOT_PASSWORD=check mysql:8.2
  *   (wait until the server answers, about 20 seconds)
@@ -19,7 +19,8 @@ use Auth\Controllers\RegisterController;
 use Auth\Models\EmailUser;
 use Profile\Controllers\ProfileController;
 
-const CHECK_DB = 'phalcon_demo_check';
+// A new name each time: a database that was already there is never dropped.
+define('CHECK_DB', 'phalcon_demo_check_' . bin2hex(random_bytes(6)));
 const OLD_ADMIN_EMAIL = 'admin@project.local';
 
 // A session cannot start after output, so everything is printed at the end.
@@ -69,6 +70,7 @@ class Mails
 class Check
 {
     public static int $failed = 0;
+    private static bool $created = false;
     public static \PDO $pdo;
     public static array $server;
 
@@ -86,10 +88,20 @@ class Check
         while ($statement->nextRowset());
     }
 
+    /** Drops the database only when this run made it. */
+    public static function dropDb()
+    {
+        if (self::$created) {
+            self::$pdo->exec('drop database ' . CHECK_DB);
+            self::$created = false;
+        }
+    }
+
     public static function emptyDb()
     {
-        self::$pdo->exec('drop database if exists ' . CHECK_DB);
+        self::dropDb();
         self::$pdo->exec('create database ' . CHECK_DB);
+        self::$created = true;
         self::$pdo->exec('use ' . CHECK_DB);
     }
 
@@ -356,7 +368,7 @@ try {
 } catch (\Throwable $e) {
     Check::that('the script runs to its end', false, get_class($e) . ': ' . $e->getMessage() . ' at line ' . $e->getLine());
 } finally {
-    Check::$pdo->exec('drop database if exists ' . CHECK_DB);
+    Check::dropDb();
     unlink($configPath);
 }
 echo Check::$failed ? Check::$failed . " failed\n" : "All passed\n";

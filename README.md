@@ -72,7 +72,7 @@ Earlier versions made whoever had the `admin_email` address from `config/app.jso
 
 ## Checks
 
-`test/accounts.php` tries the admin role, the unique e-mail, the password length and the session id at login against a real MySQL server. It creates and drops its own database, `phalcon_demo_check`. How to run it is written at its top.
+`test/accounts.php` tries the admin role, the unique e-mail, the password length and the session id at login against a real MySQL server. It creates and drops a database of its own with a random name, `phalcon_demo_check_<random>`. How to run it is written at its top.
 
 ## Logs
 
